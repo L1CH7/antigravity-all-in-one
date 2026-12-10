@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Antigravity All-in-One — Единый мастер-лаунчер для Windows.
 .DESCRIPTION
@@ -52,6 +52,53 @@ function Test-PortOpen([string]$HostName, [int]$Port, [int]$TimeoutMs = 1000) {
     }
 }
 
+function Find-ManagerExecutable {
+    $baseDirs = @(
+        $env:LOCALAPPDATA,
+        (Join-Path $env:LOCALAPPDATA 'Programs'),
+        $env:ProgramFiles,
+        ${env:ProgramFiles(x86)},
+        $env:APPDATA
+    ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+
+    $relativeCandidates = @(
+        'Antigravity Tools\antigravity-tools.exe',
+        'antigravity-tools\antigravity-tools.exe',
+        'Antigravity.Tools\Antigravity.Tools.exe',
+        'Antigravity Manager\antigravity-manager.exe'
+    )
+
+    foreach ($baseDir in $baseDirs) {
+        foreach ($rel in $relativeCandidates) {
+            $candidate = Join-Path $baseDir $rel
+            if (Test-Path -LiteralPath $candidate) {
+                return $candidate
+            }
+        }
+    }
+
+    # Поиск через ярлыки меню «Пуск»
+    $shortcutDirs = @(
+        (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'),
+        (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs')
+    ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+
+    foreach ($dir in $shortcutDirs) {
+        try {
+            $wsh = New-Object -ComObject WScript.Shell
+            $links = Get-ChildItem -Path $dir -Filter '*Antigravity*Tools*.lnk' -Recurse -File -ErrorAction SilentlyContinue
+            foreach ($lnk in $links) {
+                $target = $wsh.CreateShortcut($lnk.FullName).TargetPath
+                if ($target -and (Test-Path -LiteralPath $target)) {
+                    return $target
+                }
+            }
+        } catch {}
+    }
+
+    return $null
+}
+
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $rootDir = $scriptDir
 
@@ -68,24 +115,9 @@ if ($isManagerUp) {
 } else {
     Write-Yellow "⚠ Antigravity-Manager не отвечает на порту $managerPort."
 
-    # Поиск установленного бинарника Antigravity.Tools
-    $searchLocations = @(
-        (Join-Path $env:LOCALAPPDATA 'Programs\Antigravity.Tools\Antigravity.Tools.exe'),
-        (Join-Path $env:ProgramFiles 'Antigravity.Tools\Antigravity.Tools.exe'),
-        (Join-Path ${env:ProgramFiles(x86)} 'Antigravity.Tools\Antigravity.Tools.exe'),
-        (Join-Path $env:APPDATA 'Antigravity.Tools\Antigravity.Tools.exe')
-    )
-
-    $managerExe = $null
-    foreach ($loc in $searchLocations) {
-        if (Test-Path -LiteralPath $loc) {
-            $managerExe = $loc
-            break
-        }
-    }
-
+    $managerExe = Find-ManagerExecutable
     if ($managerExe) {
-        Write-Host "⚡ Запуск Antigravity.Tools из $managerExe..." -ForegroundColor Yellow
+        Write-Host "⚡ Запуск Antigravity Tools из $managerExe..." -ForegroundColor Yellow
         Start-Process -FilePath $managerExe -WindowStyle Minimized
         Start-Sleep -Seconds 2
 
@@ -95,8 +127,17 @@ if ($isManagerUp) {
             Write-Yellow "ℹ Приложение запущено, инициализация может занять несколько секунд."
         }
     } else {
-        Write-Yellow "ℹ Для работы пула Google-аккаунтов запустите 'Antigravity.Tools' вручную"
-        Write-Host "  (Инсталлятор находится в родительской папке: Antigravity.Tools_5.0.2-beta.2_x64-setup.exe)." -ForegroundColor DarkGray
+        Write-Yellow "ℹ Для работы пула Google-аккаунтов установите и запустите 'Antigravity Tools' вручную"
+        $parentDir = Split-Path -Parent $rootDir
+        $localSetup = $null
+        if ($parentDir -and (Test-Path -LiteralPath $parentDir)) {
+            $localSetup = Get-ChildItem -Path $parentDir -Filter '*Antigravity*Tools*.exe' -File -ErrorAction SilentlyContinue | Select-Object -First 1
+        }
+        if ($localSetup) {
+            Write-Host "  (Найден локальный установщик: $($localSetup.FullName))." -ForegroundColor DarkGray
+        } else {
+            Write-Host "  (Релизы: https://github.com/lbjlaq/Antigravity-Manager/releases)." -ForegroundColor DarkGray
+        }
     }
 }
 
@@ -105,7 +146,7 @@ $targetDir = $null
 $lastTargetPathFile = Join-Path $rootDir '.last_target_path'
 
 if (Test-Path -LiteralPath $lastTargetPathFile) {
-    $savedPath = (Get-Content -LiteralPath $lastTargetPathFile -Raw -Encoding utf8).Trim()
+    $savedPath = (Get-Content -LiteralPath $lastTargetPathFile -Raw -Encoding utf8).Trim([char]0xFEFF, ' ', "`t", "`r", "`n")
     if ($savedPath -and (Test-Path -LiteralPath $savedPath)) {
         $targetDir = $savedPath
     }
@@ -118,7 +159,7 @@ if (-not $targetDir) {
         $outputLines = & $psExe -NoProfile -File $detectScript
         foreach ($line in $outputLines) {
             if ($line -and -not [string]::IsNullOrWhiteSpace($line.ToString())) {
-                $cand = $line.ToString().Trim()
+                $cand = $line.ToString().Trim([char]0xFEFF, ' ', "`t", "`r", "`n")
                 if (Test-Path -LiteralPath $cand) {
                     $targetDir = $cand
                     break
@@ -167,8 +208,6 @@ if ($AppArgs -and $AppArgs.Count -gt 0) {
     $launchArgs += $AppArgs
 }
 $processParams['ArgumentList'] = $launchArgs
-
-
 
 Start-Process @processParams
 Write-Host "Приложение запущено.`n" -ForegroundColor Green

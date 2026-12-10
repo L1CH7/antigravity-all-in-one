@@ -99,7 +99,7 @@ start.bat
 Конфигурационный файл находится по пути:
 `~/.gemini/antigravity/custom_models.json`
 
-В него автоматически прописываются все модели Gemini Native (`gemini-3.8-flash-high`, `gemini-3.7-flash-high` и др.), направленные на локальный порт менеджера `http://127.0.0.1:3000/v1beta`.
+В него автоматически прописываются все модели Gemini Native (`gemini-3.8-flash-high`, `gemini-3.7-flash-high` и др.), направленные на локальный порт менеджера `http://127.0.0.1:8045/v1beta`.
 
 ---
 

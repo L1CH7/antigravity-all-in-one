@@ -263,7 +263,7 @@ if (Test-Path -LiteralPath $ecosystemRulesSrc) {
 }
 
 # Сохраняем целевой путь для скрипта запуска
-Set-Content -LiteralPath (Join-Path $rootDir '.last_target_path') -Value $targetDir -Encoding utf8 -Force
+[System.IO.File]::WriteAllText((Join-Path $rootDir '.last_target_path'), $targetDir, [System.Text.UTF8Encoding]::new($false))
 
 # ─── Итог и памятка пользователю ──────────────────────────────────────────────
 Write-Green "`n========================================================================"
@@ -275,9 +275,9 @@ Write-Cyan "   .\start.ps1   (или запустите start.bat двойным
 
 Write-Host "🔑 Компоненты экосистемы:" -ForegroundColor White
 Write-Host "   • Antigravity-Manager (порт 8045):" -ForegroundColor Yellow
-Write-Host "     Запустите инсталлятор 'Antigravity.Tools_5.0.2-beta.2_x64-setup.exe' в родительской папке,"
+Write-Host "     Установите и запустите Antigravity Tools (https://github.com/lbjlaq/Antigravity-Manager/releases),"
 Write-Host "     авторизуйте ваши Google-аккаунты в интерфейсе программы."
-Write-Host "   • Antigravity-Unlocker (AG_2.28.2.exe):" -ForegroundColor Yellow
+Write-Host "   • Antigravity-Unlocker (опционально):" -ForegroundColor Yellow
 Write-Host "     Запустите для снятия регионального запрета UNSUPPORTED_LOCATION."
 Write-Host "     Ключ из Telegram НЕ ТРЕБУЕТСЯ, если запросы идут локально через менеджер аккаунтов!`n"
 
