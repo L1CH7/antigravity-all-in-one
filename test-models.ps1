@@ -15,7 +15,7 @@ Write-Host ""
 Write-Host "[1/4] Проверка процессов..." -ForegroundColor Yellow
 
 $procAntigravity = Get-Process -Name antigravity -ErrorAction SilentlyContinue
-$procManager     = Get-Process -Name "Antigravity.Tools", "antigravity-manager" -ErrorAction SilentlyContinue
+$procManager     = Get-Process -Name "antigravity-tools", "Antigravity Tools", "Antigravity.Tools", "antigravity-manager" -ErrorAction SilentlyContinue
 
 if ($procAntigravity) {
     Write-Host "  [OK] Antigravity запущен (PID: $($procAntigravity[0].Id), процессов: $($procAntigravity.Count))" -ForegroundColor Green

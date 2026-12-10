@@ -132,10 +132,10 @@ try {
         Write-Host "📦 Установка зависимостей Node.js (включая TypeScript и devDependencies)..." -ForegroundColor Cyan
         $env:NODE_ENV = 'development'
 
-        & npm.cmd install --include=dev --ignore-scripts --no-audit --no-fund
+        & npm.cmd ci --include=dev --ignore-scripts --no-audit --no-fund
         if ($LASTEXITCODE -ne 0) {
-            Write-WarningMsg "npm install завершился с кодом $LASTEXITCODE, повторяем через npm ci..."
-            & npm.cmd ci --include=dev --ignore-scripts
+            Write-WarningMsg "npm ci завершился с кодом $LASTEXITCODE, повторяем через npm install..."
+            & npm.cmd install --include=dev --ignore-scripts --no-audit --no-fund
             if ($LASTEXITCODE -ne 0) {
                 Write-ErrorMsg "Не удалось установить зависимости npm."
                 exit $LASTEXITCODE
@@ -187,7 +187,7 @@ try {
 
     # Сохраняем последний успешный целевой путь
     $lastTargetPathFile = Join-Path $rootDir '.last_target_path'
-    Set-Content -LiteralPath $lastTargetPathFile -Value $resolvedTarget -Encoding utf8 -Force
+    [System.IO.File]::WriteAllText($lastTargetPathFile, $resolvedTarget, [System.Text.UTF8Encoding]::new($false))
 
     Write-Success "Модульный патч и фиксация конечной точки успешно установлены в $resolvedTarget."
 } finally {
